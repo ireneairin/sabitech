@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
+import Registro from './components/Registro.jsx';
 import Main from './views/MainView.jsx';
 import Charlas from './views/CharlasView.jsx';
 import Login from './views/LoginView.jsx';
@@ -87,7 +88,7 @@ export default function App() {
 			case 'login':
 				return <Login onLoginSuccess={handleLoginSuccess} onNavigate={setCurrentView} />;
 			case 'registro':
-				return <div style={{ padding: '40px' }}><h2>Crear cuenta</h2><p>Formulario de registro.</p></div>;
+				return <Registro onLoginSuccess={handleLoginSuccess} onNavigate={setCurrentView} />;
 			case 'reserva':
 				return (
 					<Reserva

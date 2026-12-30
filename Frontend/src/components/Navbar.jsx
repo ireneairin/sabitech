@@ -90,7 +90,7 @@ export default function Navbar({ currentView, onNavigate, usuario, onLogout, cer
                                 <button onClick={() => ir('login')} className='sbt-btn-outline'>
                                     Acceder
                                 </button>
-                                <button onClick={() => ir('registro')} className='sbt-btn-solid'>
+                                <button type="button" onClick={() => onNavigate('registro')} className='sbt-btn-solid'>
                                     Crear cuenta
                                 </button>
                             </div>
