@@ -9,8 +9,10 @@ use App\Http\Controllers\ImparteController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\SalaController;
 use App\Http\Controllers\UsuarioController;
-use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
+use App\Models\Usuario;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 // Formato:  Route::MÉTODO('/url', [Controlador::class, 'método']);
 // ->whereNumber('id') exige que {id} sea un número (si no, Laravel responde 404).
@@ -76,11 +78,44 @@ Route::delete('/charlas/{idCharla}/ponentes/{idUsuario}', [ImparteController::cl
     ->whereNumber(['idCharla', 'idUsuario']);
 
 // ---------------- AUTENTICACIÓN ----------------
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', function (Request $request) {
+    $data = $request->validate([
+        'email'    => ['required', 'email'],
+        'password' => ['required'],
+    ]);
+
+    $usuario = Usuario::where('email', $data['email'])->first();
+
+    if (! $usuario || ! Hash::check($data['password'], $usuario->password)) {
+        return response()->json(['message' => 'Credenciales inválidas'], 401);
+    }
+
+    $abilities = match ($usuario->rol) {
+        'admin' => ['*'],
+        default => ['profile:read', 'items:read'],
+    };
+
+    $expiresAt = now()->addMinutes(30);
+
+    $token = $usuario->createToken('api-short', $abilities, $expiresAt)->plainTextToken;
+
+    return response()->json([
+        'token' => $token,
+        'rol'  => $usuario->rol,
+    ]);
+});
 
 // ---------------- RESERVAS Y SESIÓN (Protegidas con Token) ----------------
-Route::middleware('auth:api')->group(function () { /*auth:api*/
-    Route::post('/logout', [AuthController::class, 'logout']);
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::get('/me', fn(Request $request) => $request->usuario());
+
+    Route::middleware(['role:admin', 'abilities:usuarios:manage'])
+        ->get('/admin/usuarios', fn() => Usuario::select('id', 'name', 'email', 'rol')->get());
+
+    Route::post('/logout', function (Request $request) {
+        $request->usuario()->currentAccessToken()?->delete();
+        return response()->json(['ok' => true]);
+    });
 
     Route::get('/mis-reservas', [ReservaController::class, 'misReservas']);
     Route::get('/reservas', [ReservaController::class, 'list']);
