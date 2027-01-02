@@ -1,9 +1,12 @@
+import { crearManejadorEnlaces } from './enlaces.js';
 import { useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Registro from './components/Registro.jsx';
 import Main from './views/MainView.jsx';
 import Charlas from './views/CharlasView.jsx';
+import MiCuenta from './views/MiCuentaView.jsx';
+import Faq from './views/FaQView.jsx';
 import Login from './views/LoginView.jsx';
 import Reserva from './views/ReservaView.jsx';
 import { API_BASE_URL } from './api/config.js';
@@ -42,10 +45,10 @@ export default function App() {
 			await fetch(`${API_BASE_URL}/logout`, {
 				method: 'POST',
 				headers: {
-					'Authorization': `Bearer ${token}`,
-					'Accept': 'application/json'
-				}
-			}).catch(() => { });
+					Authorization: `Bearer ${token}`,
+					Accept: 'application/json',
+				},
+			}).catch(() => {});
 		}
 
 		localStorage.removeItem('token');
@@ -71,18 +74,24 @@ export default function App() {
 						}}
 					/>
 				);
+			case 'perfil':
 			case 'mis-charlas':
+			case 'ajustes':
+				// Solo con sesión iniciada
+				if (!usuario) return <Login onLoginSuccess={handleLoginSuccess} onNavigate={setCurrentView} />;
 				return (
-					<Charlas
-						onNavigate={setCurrentView}
+					<MiCuenta
+						seccion={currentView}
 						usuario={usuario}
-						soloMisCharlas={true}
+						onNavigate={setCurrentView}
 						onSelectCharla={(charlaRecibida) => {
 							setCharlaSeleccionada(charlaRecibida);
 							setCurrentView('reserva');
 						}}
 					/>
 				);
+			case 'faq':
+				return <Faq />;
 			case 'sobre-nosotros':
 				return <Main onNavigate={setCurrentView} usuario={usuario} />;
 			case 'login':
@@ -90,20 +99,18 @@ export default function App() {
 			case 'registro':
 				return <Registro onLoginSuccess={handleLoginSuccess} onNavigate={setCurrentView} />;
 			case 'reserva':
-				return (
-					<Reserva
-						onNavigate={setCurrentView}
-						charla={charlaSeleccionada}
-						usuario={usuario}
-					/>
-				);
+				return <Reserva onNavigate={setCurrentView} charla={charlaSeleccionada} usuario={usuario} />;
 			default:
 				return <Main onNavigate={setCurrentView} />;
 		}
 	};
 
 	return (
-		<div className='app-layout' style={{ backgroundColor: '#ffffff', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+		<div
+			onClick={crearManejadorEnlaces(setCurrentView)}
+			className='app-layout'
+			style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+		>
 			<Navbar
 				currentView={currentView}
 				onNavigate={setCurrentView}
@@ -116,7 +123,7 @@ export default function App() {
 				{renderView()}
 			</main>
 
-			<Footer />
+			<Footer onNavigate={setCurrentView} />
 		</div>
 	);
 }

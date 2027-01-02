@@ -1,103 +1,85 @@
 import { useState } from 'react';
-import logo from '../assets/logoSabitechFINAL.png';
+import MenuCuenta from './MenuCuenta.jsx';
+import Enlace from './Enlace.jsx';
 
 export default function Navbar({ currentView, onNavigate, usuario, onLogout, cerrandoSesion }) {
-    // Solo se usa en pantallas estrechas (menú hamburguesa)
-    const [menuAbierto, setMenuAbierto] = useState(false);
+	// Solo se usa en pantallas estrechas (menú hamburguesa)
+	const [menuAbierto, setMenuAbierto] = useState(false);
 
-    // Navegar y cerrar el menú desplegable
-    const ir = (vista) => {
-        setMenuAbierto(false);
-        onNavigate(vista);
-    };
+	// Navegar y cerrar el menú desplegable
+	const ir = (vista) => {
+		setMenuAbierto(false);
+		onNavigate(vista);
+	};
 
-    // Función inteligente para manejar el click de "Sobre nosotros"
-    const handleSobreNosotrosClick = () => {
-        setMenuAbierto(false);
-        if (currentView !== 'home') {
-            onNavigate('home');
-            setTimeout(() => {
-                document.getElementById('sobre-nosotros-section')?.scrollIntoView({ behavior: 'smooth' });
-            }, 100);
-        } else {
-            document.getElementById('sobre-nosotros-section')?.scrollIntoView({ behavior: 'smooth' });
-        }
-    };
+	// Función inteligente para manejar el click de "Sobre nosotros"
+	const handleSobreNosotrosClick = () => {
+		setMenuAbierto(false);
+		if (currentView !== 'home') {
+			onNavigate('home');
+			setTimeout(() => {
+				document.getElementById('nosotros')?.scrollIntoView({ behavior: 'smooth' });
+			}, 100);
+		} else {
+			document.getElementById('nosotros')?.scrollIntoView({ behavior: 'smooth' });
+		}
+	};
 
-    const claseLink = (vista) => `sbt-nav-link${currentView === vista ? ' is-active' : ''}`;
+	const abierto = menuAbierto ? 'is-open' : '';
+	const link = (vista, texto) => (
+		<Enlace onClick={() => ir(vista)} aria-current={currentView === vista ? 'page' : undefined}>
+			{texto}
+		</Enlace>
+	);
 
-    return (
-        <header className='sbt-header'>
-            <div className='sbt-header__inner'>
-                {/* Logo (izquierda) */}
-                <button onClick={() => ir('home')} className='sbt-logo-btn' aria-label='Ir al inicio'>
-                    <img src={logo} alt='Sabitech Logo' className='sbt-logo' />
-                </button>
+	return (
+		<header className='site-header'>
+			<div className='container nav'>
+				<Enlace className='brand' onClick={() => ir('home')}>
+					<img src='/assets/logo-sabitech.png' alt='SABITECH' />
+				</Enlace>
+				<button
+					type='button'
+					className='btn btn-outline btn-sm menu-btn'
+					aria-expanded={menuAbierto}
+					onClick={() => setMenuAbierto(!menuAbierto)}
+				>
+					Menú
+				</button>
+				<nav className={abierto}>
+					{link('home', 'Inicio')}
+					{link('charlas', 'Charlas')}
 
-                {/* Botón hamburguesa (solo visible en pantallas estrechas) */}
-                <button
-                    className='sbt-menu-toggle'
-                    onClick={() => setMenuAbierto((abierto) => !abierto)}
-                    aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
-                    aria-expanded={menuAbierto}
-                    aria-controls='sbt-panel'
-                >
-                    <span className='sbt-menu-toggle__bar' />
-                    <span className='sbt-menu-toggle__bar' />
-                    <span className='sbt-menu-toggle__bar' />
-                </button>
-
-                {/* Panel: en escritorio es la barra normal, en móvil es el menú desplegable */}
-                <div id='sbt-panel' className={`sbt-panel${menuAbierto ? ' is-open' : ''}`}>
-                    {/* Enlaces de navegación (centro) */}
-                    <nav className='sbt-nav'>
-                        <button onClick={() => ir('home')} className={claseLink('home')}>
-                            Inicio
-                        </button>
-                        <button onClick={() => ir('charlas')} className={claseLink('charlas')}>
-                            Charlas
-                        </button>
-
-                        {usuario && (
-                            <button onClick={() => ir('mis-charlas')} className={claseLink('mis-charlas')}>
-                                Mis charlas
-                            </button>
-                        )}
-
-                        <button onClick={handleSobreNosotrosClick} className='sbt-nav-link'>
-                            Sobre nosotros
-                        </button>
-                    </nav>
-
-                    {/* Zona de usuario / Acciones (derecha) */}
-                    <div className='sbt-actions'>
-                        {usuario ? (
-                            <div className='sbt-user'>
-                                <span className='sbt-user__name'>
-                                    Hola, {usuario.nombre}
-                                </span>
-                                <button
-                                    onClick={() => { setMenuAbierto(false); onLogout(); }}
-                                    disabled={cerrandoSesion}
-                                    className='btn btn--outline-light'
-                                    style={{ cursor: cerrandoSesion ? 'not-allowed' : 'pointer', opacity: cerrandoSesion ? 0.7 : 1 }}
-                                >
-                                    {cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}
-                                </button>
-                            </div>
-                        ) : (
-                            <div className='sbt-auth'>
-                                <button onClick={() => ir('login')} className='sbt-btn-outline'>
-                                    Acceder
-                                </button>
-                                <button type="button" onClick={() => onNavigate('registro')} className='sbt-btn-solid'>
-                                    Crear cuenta
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </header>
-    );
+					<Enlace onClick={handleSobreNosotrosClick}>Sobre nosotros</Enlace>
+				</nav>
+				<div className={`nav-cta ${abierto}`}>
+					{usuario ? (
+						<>
+							<span>Hola, {usuario.nombre}</span>
+							<MenuCuenta onIr={ir} />
+							<button
+								className='btn btn-outline btn-sm'
+								disabled={cerrandoSesion}
+								onClick={() => {
+									setMenuAbierto(false);
+									onLogout();
+								}}
+							>
+								{cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}
+							</button>
+						</>
+					) : (
+						<>
+							<button className='btn btn-outline btn-sm' onClick={() => ir('login')}>
+								Acceder
+							</button>
+							<button className='btn btn-primary btn-sm' onClick={() => ir('registro')}>
+								Crear cuenta
+							</button>
+						</>
+					)}
+				</div>
+			</div>
+		</header>
+	);
 }
