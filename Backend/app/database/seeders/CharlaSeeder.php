@@ -26,9 +26,9 @@ class CharlaSeeder extends Seeder
             'descripcion' => 'Cómo las nuevas herramientas digitales están transformando la atención primaria y el seguimiento de pacientes.',
             'ponente' => 'Dra. Elena Navarro',
             'categoria' => 'Salud',
-            'fecha' => '2027-06-13',
-            'hora_inicio' => '11:30',
-            'hora_fin' => '12:30',
+            'fecha' => '2027-01-02',
+            'hora_inicio' => '12:15',
+            'hora_fin' => '13:30',
             'id_sala' => Sala::where('nombre', 'Auditorio Salud & Bio')->firstOrFail()->id,
         ]);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Acceso;
+use App\Models\Reserva;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -50,5 +51,41 @@ class AccesoController extends Controller
             'data' => $acceso,
             'mensaje' => 'Acceso registrado correctamente',
         ], $codigo);
+    }
+
+    // POST /api/accesos/qr   body: { "token": "..." }
+    public function validarQr(Request $request): JsonResponse
+    {
+        // Cambiad 'admin' si creáis el rol staff
+        if ($request->user()->rol !== 'admin') {
+            return response()->json(['mensaje' => 'No autorizado'], 403);
+        }
+
+        $datos = $request->validate(['token' => 'required|string']);
+        $partes = explode('.', $datos['token']);
+
+        if (count($partes) !== 3) {
+            return response()->json(['mensaje' => 'QR no válido'], 422);
+        }
+
+        [$id, $ventana, $firma] = $partes;
+        $reserva = Reserva::with('charla')->find($id);
+
+        if (!$reserva || !hash_equals($reserva->Qr((int) $ventana), $firma)) {
+            return response()->json(['mensaje' => 'QR no válido'], 422);
+        }
+
+        $antiguedad = intdiv(now()->timestamp, 30) - (int) $ventana;
+
+        if (!in_array($antiguedad, [0, 1]) || $reserva->estado !== 'activa' || !$reserva->dentroHorario()) {
+            return response()->json(['mensaje' => 'QR caducado o no disponible'], 422);
+        }
+
+        $acceso = Acceso::updateOrCreate(
+            ['id_usuario' => $reserva->id_usuario],
+            ['fecha_hora' => now()]
+        );
+
+        return response()->json(['data' => $acceso, 'mensaje' => 'Acceso permitido']);
     }
 }

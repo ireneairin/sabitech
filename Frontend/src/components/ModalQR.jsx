@@ -1,8 +1,37 @@
+import { useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import Modal from './Modal.jsx';
-import qr from '../assets/QR_pruebas.png';
 import { formatearFecha, recortarHora } from '../utils.js';
 
+const API = 'http://localhost:8080/api';
+
 export default function ModalQR({ charla, cerrarModal }) {
+	const [token, setToken] = useState(null);
+	const [mensaje, setMensaje] = useState('Cargando...');
+
+	useEffect(() => {
+		async function pedirQr() {
+			try {
+				const res = await fetch(`${API}/charlas/${charla.id}/qr`, {
+					headers: {
+						Accept: 'application/json',
+						Authorization: `Bearer ${localStorage.getItem('token')}`,
+					},
+				});
+				const datos = await res.json();
+				setToken(res.ok ? datos.token : null);
+				setMensaje(datos.mensaje);
+			} catch {
+				setToken(null);
+				setMensaje('No se ha podido conectar con el servidor');
+			}
+		}
+
+		pedirQr();
+		const intervalo = setInterval(pedirQr, 30000);
+		return () => clearInterval(intervalo);
+	}, [charla.id]);
+
 	return (
 		<Modal titulo='Tu entrada' onClose={cerrarModal}>
 			<p style={{ margin: '0 0 4px 0', color: '#0f172a', fontWeight: 600 }}>{charla.nombre}</p>
@@ -21,10 +50,14 @@ export default function ModalQR({ charla, cerrarModal }) {
 					backgroundColor: '#fff',
 				}}
 			>
-				<img src={qr} alt='QR de prueba' className='qr-img' />
+				{token ? (
+					<QRCodeSVG value={token} size={300} style={{ width: '100%', height: 'auto' }} />
+				) : (
+					<p style={{ color: '#64748b', margin: 0 }}>{mensaje}</p>
+				)}
 			</div>
 			<p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '12px 0 0 0' }}>
-				Escanea el QR al momento de acceder a la charla.
+				QR accesible 15 minutos antes de la charla.
 			</p>
 
 			<button

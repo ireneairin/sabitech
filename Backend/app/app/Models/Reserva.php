@@ -31,4 +31,17 @@ class Reserva extends Model
     {
         return $this->belongsTo(Charla::class, 'id_charla');
     }
+
+    public function Qr(int $ventana): string
+    {
+        return hash_hmac('sha256', "{$this->id}|{$ventana}|{$this->qr}", config('app.key'));
+    }
+
+    public function dentroHorario(): bool
+    {
+        $inicio = \Carbon\Carbon::parse($this->charla->fecha)
+            ->setTimeFromTimeString($this->charla->hora_inicio);
+
+        return now()->between($inicio->copy()->subMinutes(15), $inicio->copy()->addMinutes(10));
+    }
 }

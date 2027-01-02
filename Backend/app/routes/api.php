@@ -21,6 +21,13 @@ Route::get('/charlas/{id}', [CharlaController::class, 'idCharla'])->whereNumber(
 Route::get('/charlas/{idCharla}/ponentes', [ImparteController::class, 'list'])->whereNumber('idCharla');
 Route::post('/consultas', [ConsultaController::class, 'crearConsulta']);
 
+// ---------------- QR ----------------
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/charlas/{id}/qr', [ReservaController::class, 'generarQr']);
+    Route::post('/accesos/qr', [AccesoController::class, 'validarQr']);
+});
+
 // ---------------- CON SESIÓN ----------------
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

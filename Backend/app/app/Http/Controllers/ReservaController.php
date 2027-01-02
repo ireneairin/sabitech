@@ -6,6 +6,8 @@ use App\Models\Reserva;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
 
 class ReservaController extends Controller
 {
@@ -23,13 +25,14 @@ class ReservaController extends Controller
     // GET /api/reservas/5
     public function idReserva(int $id): JsonResponse
     {
-        $reserva = Reserva::with('usuario')->find($id);
+        $reserva = Reserva::with('charla')
+        ->where('id_charla', $id)
+        ->where('id_usuario', $request->user()->id)
+        ->first();
 
-        if ($reserva) {
-            return response()->json(['data' => $reserva], 200);
+        if (!$reserva) {
+            return response()->json(['mensaje' => 'Reserva no encontrada'], 404);
         }
-
-        return response()->json(['mensaje' => 'Reserva no encontrada'], 404);
     }
 
     // POST /api/reservas
@@ -67,6 +70,8 @@ class ReservaController extends Controller
                 'qr' => (string) Str::uuid(),
             ]);
         }
+
+        $this->enviarConfirmacion($request->user(), $reserva);
 
         // refresh() para que aparezca estado = 'activa' (lo pone MySQL)
         return response()->json([
@@ -123,5 +128,51 @@ class ReservaController extends Controller
             ->get();
 
         return response()->json(['data' => $reservas], 200);
+    }
+    // GET /api/reservas/5/qr
+    public function generarQr(Request $request, int $id): JsonResponse
+    {
+        $reserva =  Reserva::with('charla')
+            ->where('id_charla', $id)
+            ->where('id_usuario', $request->user()->id)
+            ->first();;
+
+        if (!$reserva || (int) $reserva->id_usuario !== (int) $request->user()->id) {
+            return response()->json(['mensaje' => 'Reserva no encontrada'], 404);
+        }
+
+        if ($reserva->estado !== 'activa' || !$reserva->dentroHorario()) {
+            return response()->json(['mensaje' => 'El QR no está disponible'], 403);
+        }
+
+        $ventana = intdiv(now()->timestamp, 30);
+
+        return response()->json([
+            'token' => "{$reserva->id}.{$ventana}.{$reserva->Qr($ventana)}",
+        ]);
+    }
+
+    private function enviarConfirmacion($usuario, Reserva $reserva): void
+    {
+        $charla = $reserva->charla()->with('sala')->first();
+
+        $texto = "Hola {$usuario->nombre},\n\n"
+            . "Tu reserva se ha confirmado.\n\n"
+            . "Charla: {$charla->nombre}\n"
+            . "Ponente: {$charla->ponente}\n"
+            . "Fecha: " . Carbon::parse($charla->fecha)->format('d/m/Y') . "\n"
+            . "Hora: " . substr($charla->hora_inicio, 0, 5) . " - " . substr($charla->hora_fin, 0, 5) . "\n"
+            . "Sala: {$charla->sala->nombre} ({$charla->sala->ubicacion})\n"
+            . "Número de reserva: {$reserva->id}\n\n"
+            . "Tu QR de acceso estará disponible en la web 15 minutos antes de la charla.";
+
+        try {
+            Mail::raw($texto, function ($mensaje) use ($usuario) {
+                $mensaje->from('noreply@sabitech.com', 'Sabitech');
+                $mensaje->to($usuario->email)->subject('Confirmación de reserva - Sabitech');
+            });
+        } catch (\Throwable $e) {
+            report($e); // si falla el correo, la reserva se mantiene
+        }
     }
 }
